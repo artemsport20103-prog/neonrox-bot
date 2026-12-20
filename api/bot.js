@@ -1,9 +1,9 @@
 import { Redis } from "@upstash/redis";
 
-const redis = Redis.fromEnv();
+const redis = new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
 
 async function tg(token, method, body) {
-  const res = await fetch(`https://telegram.org{token}/${method}`, {
+const res = await fetch("https://" + "api.telegram.org/bot" + token + "/" + method, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
