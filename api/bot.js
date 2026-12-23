@@ -50,6 +50,32 @@ export default async function handler(req, res) {
     const userOrders = nick ? orders.filter((o) => o.nick.toLowerCase() === nick) : [];
     return res.status(200).json({ stock, orders: userOrders });
   }
+  if (path === "/api/avatar" && req.method === "GET") {
+    const nick = String(req.query.nick || "").trim();
+    if (!nick) return res.status(400).json({ ok: false });
+    try {
+            const uUrl = "https://" + "users." + "roblox.com" + "/v1/usernames/users";
+      const uRes = await fetch(uUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usernames: [nick], excludeBannedUsers: false }),
+      });
+      const uData = await uRes.json();
+      const userId = uData?.data?.[0]?.id;
+      if (!userId) return res.status(404).json({ ok: false });
+
+            const tPath = "/v1/users/avatar-headshot?userIds=";
+      const tTail = "&size=150x150&format=Png&isCircular=false";
+      const tUrl = "https://" + "thumbnails." + "roblox" + ".com" + tPath + userId + tTail;
+
+      const tRes = await fetch(tUrl);
+      const tData = await tRes.json();
+      const imgUrl = tData?.data?.[0]?.imageUrl || "";
+      return res.status(200).json({ ok: true, userId, imgUrl });
+    } catch {
+      return res.status(500).json({ ok: false });
+    }
+  }
 
   // 3. Приём нового заказа с сайта
   if (path === "/api/order" && req.method === "POST") {
