@@ -71,7 +71,11 @@ export default async function handler(req, res) {
       const tRes = await fetch(tUrl);
       const tData = await tRes.json();
       const imgUrl = tData?.data?.[0]?.imageUrl || "";
-      return res.status(200).json({ ok: true, userId, imgUrl });
+            if (!imgUrl) return res.status(404).json({ ok: false });
+      const imgRes = await fetch(imgUrl);
+      const buf = Buffer.from(await imgRes.arrayBuffer());
+      const dataUrl = "data:image/png;base64," + buf.toString("base64");
+      return res.status(200).json({ ok: true, userId, imgUrl: dataUrl });
     } catch {
       return res.status(500).json({ ok: false });
     }
