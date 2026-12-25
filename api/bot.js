@@ -85,7 +85,8 @@ export default async function handler(req, res) {
 
   // 3. Приём нового заказа с сайта
   if (path === "/api/order" && req.method === "POST") {
-    const { nick = "", rbx = 0, rub = "", rubNum = 0 } = req.body || {};
+     const { nick = "", rbx = 0, rub = "", rubNum = 0, mode = "instant" } = req.body || {};
+  const orderMode = mode === "pass" ? "pass" : "instant";
     const cleanNick = String(nick).trim();
     const amount = Math.floor(Number(rbx) || 0);
 
@@ -94,15 +95,17 @@ export default async function handler(req, res) {
     }
 
     const state = await getState();
-    if (amount > state.stock) {
-      return res.status(400).json({ ok: false, error: `Недостаточно R$ в наличии (${state.stock} R$)` });
+     const availStock = orderMode === "pass" ? state.passStock : state.stock;
+  if (amount > availStock) {
+    return res.status(400).json({ ok: false, error: `Недостаточно R$ в наличии (${availStock} R$)` });
     }
 
     const newSeq = state.seq + 1;
     const id = makeOrderId(newSeq);
-    const newStock = state.stock - amount;
+        const newStock = availStock - amount;
     const order = {
-      id,
+         id,
+    mode: orderMode,
       nick: cleanNick,
       rbx: amount,
       rub: String(rub),
@@ -113,7 +116,7 @@ export default async function handler(req, res) {
 
     state.orders.unshift(order);
     await redis.set("nrx:seq", newSeq);
-    await redis.set("nrx:stock", newStock);
+    await redis.set(orderMode === "pass" ? "nrx:passStock" : "nrx:stock", newStock);
     await redis.set("nrx:orders", state.orders.slice(0, 500));
 
     await tg(token, "sendMessage", {
