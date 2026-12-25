@@ -156,10 +156,29 @@ export default async function handler(req, res) {
           text:
             `🛠️ <b>Панель управления NEONROX</b>\n\n` +
             `• <code>/stock</code> — текущий остаток R$\n` +
-            `• <code>/stock 5000</code> — изменить остаток в наличии\n` +
-            `• <code>/stats</code> — статистика продаж`,
-        });
-      } else if (text.startsWith("/stock")) {
+                `• <code>/stock 5000</code> — изменить остаток в наличии\n` +
+    `• <code>/pstock 5000</code> — склад Game Pass\n` +
+    `• <code>/stats</code> — статистика продаж`,
+  });
+} else if (text.startsWith("/pstock")) {
+  const parts = text.split(/\s+/);
+  if (parts[1] !== undefined && !isNaN(Number(parts[1]))) {
+    const val = Math.max(0, Math.floor(Number(parts[1])));
+    await redis.set("nrx:passStock", val);
+    await tg(token, "sendMessage", {
+      chat_id: chatId,
+      parse_mode: "HTML",
+      text: `Склад Game Pass обновлён: <b>${val.toLocaleString("ru-RU")} R$</b>`,
+    });
+  } else {
+    await tg(token, "sendMessage", {
+      chat_id: chatId,
+      parse_mode: "HTML",
+      text: `Склад Game Pass: <b>${state.passStock.toLocaleString("ru-RU")} R$</b>\nЧтобы изменить: <code>/pstock 5000</code>`,
+    });
+  }
+} else if (text.startsWith("/stock")) {
+
         const parts = text.split(/\s+/);
         if (parts[1] !== undefined && !isNaN(Number(parts[1]))) {
           const val = Math.max(0, Math.floor(Number(parts[1])));
