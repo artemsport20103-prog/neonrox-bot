@@ -84,7 +84,18 @@ export default async function handler(req, res) {
   }
 
   // 3. Приём нового заказа с сайта
-  if (path === "/api/order" && req.method === "POST") {
+ if (path === "/api/order-pass" && req.method === "POST") {
+  const { id = "", pass = "" } = req.body || {};
+  const state = await getState();
+  const target = state.orders.find((o) => String(o.id) === String(id));
+  if (!target) return res.status(404).json({ ok: false });
+  target.pass = String(pass).trim().slice(0, 120);
+  await redis.set("nrx:orders", state.orders.slice(0, 500));
+  return res.status(200).json({ ok: true });
+}
+
+if (path === "/api/order" && req.method === "POST") {
+
      const { nick = "", rbx = 0, rub = "", rubNum = 0, mode = "instant" } = req.body || {};
   const orderMode = mode === "pass" ? "pass" : "instant";
     const cleanNick = String(nick).trim();
@@ -105,7 +116,8 @@ export default async function handler(req, res) {
         const newStock = availStock - amount;
     const order = {
          id,
-    mode: orderMode,
+      mode: orderMode,
+  pass: String(req.body?.pass || "").trim(),
       nick: cleanNick,
       rbx: amount,
       rub: String(rub),
