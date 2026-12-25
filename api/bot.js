@@ -14,9 +14,11 @@ const res = await fetch("https://" + "api.telegram.org/bot" + token + "/" + meth
 async function getState() {
   const stockRaw = await redis.get("nrx:stock");
   const stock = stockRaw !== null && stockRaw !== undefined ? Number(stockRaw) : 3000;
+  const passRaw = await redis.get("nrx:passStock");
+  const passStock = passRaw !== null && passRaw !== undefined ? Number(passRaw) : 5000;
   const seq = Number((await redis.get("nrx:seq")) || 0);
   const orders = (await redis.get("nrx:orders")) || [];
-  return { stock, seq, orders };
+  return { stock, passStock, seq, orders };
 }
 
 function makeOrderId(seq) {
@@ -46,9 +48,9 @@ export default async function handler(req, res) {
   // 2. Состояние склада и заказов для сайта
   if (path === "/api/state" && req.method === "GET") {
     const nick = String(req.query.nick || "").trim().toLowerCase();
-    const { stock, orders } = await getState();
-    const userOrders = nick ? orders.filter((o) => o.nick.toLowerCase() === nick) : [];
-    return res.status(200).json({ stock, orders: userOrders });
+      const { stock, passStock, orders } = await getState();
+  const userOrders = nick ? orders.filter((o) => o.nick.toLowerCase() === nick) : [];
+  return res.status(200).json({ stock, passStock, orders: userOrders });
   }
   if (path === "/api/avatar" && req.method === "GET") {
     const nick = String(req.query.nick || "").trim();
