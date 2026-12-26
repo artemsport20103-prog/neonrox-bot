@@ -84,13 +84,28 @@ export default async function handler(req, res) {
   }
 
   // 3. Приём нового заказа с сайта
- if (path === "/api/order-pass" && req.method === "POST") {
+if (path === "/api/order-pass" && req.method === "POST") {
   const { id = "", pass = "" } = req.body || {};
+  const cleanPass = String(pass).trim().slice(0, 120);
   const state = await getState();
   const target = state.orders.find((o) => String(o.id) === String(id));
   if (!target) return res.status(404).json({ ok: false });
-  target.pass = String(pass).trim().slice(0, 120);
+  const prevPass = String(target.pass || "");
+  target.pass = cleanPass;
   await redis.set("nrx:orders", state.orders.slice(0, 500));
+  if (cleanPass && cleanPass !== prevPass && /^\d{5,}$|roblox\.com/i.test(cleanPass)) {
+    const safeGp = cleanPass.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+    const passPrice = Math.ceil(Number(target.rbx || 0) / 0.7);
+    await tg(token, "sendMessage", {
+      chat_id: adminId,
+      parse_mode: "HTML",
+      text:
+        `🎮 <b>Геймпасс к заказу #${target.id}</b>\n` +
+        `Ник: <code>${target.nick}</code>\n` +
+        `К выдаче: <b>${target.rbx} R$</b> (цена пасса: <b>${passPrice} R$</b>)\n` +
+        `ID / ссылка: <code>${safeGp}</code>`,
+    });
+  }
   return res.status(200).json({ ok: true });
 }
 
@@ -261,8 +276,10 @@ if (path === "/api/order" && req.method === "POST") {
         });
       } else if (action === "cancel") {
         order.status = "cancelled";
-        const restored = state.stock + Number(order.rbx);
-        await redis.set("nrx:stock", restored);
+               const isPassOrder = order.mode === "pass";
+        const stockKey = isPassOrder ? "nrx:passStock" : "nrx:stock";
+        const restored = (isPassOrder ? state.passStock : state.stock) + Number(order.rbx || 0);
+        await redis.set(stockKey, restored);
         await redis.set("nrx:orders", state.orders);
         await tg(token, "answerCallbackQuery", { callback_query_id: cq.id, text: "❌ Отменено, R$ возвращены" });
         await tg(token, "editMessageText", {
