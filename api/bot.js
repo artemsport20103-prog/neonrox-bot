@@ -153,7 +153,7 @@ if (path === "/api/order" && req.method === "POST") {
         `🟣 <b>Новый заказ #${id}</b>\n\n` +
         `👤 Ник Roblox: <code>${cleanNick}</code>\n` +
         `💎 Сумма: <b>${amount.toLocaleString("ru-RU")} R$</b> (${rub})\n` +
-        `💳 Способ: СБП (Моментальный трансфер)\n` +
+               `💳 Способ: СБП • Трансфер: <b>${orderMode === "pass" ? "ОБЫЧНЫЙ" : "МОМЕНТАЛЬНЫЙ"}</b>\n` +
         `📦 Остаток после резерва: <b>${newStock.toLocaleString("ru-RU")} R$</b>`,
       reply_markup: {
         inline_keyboard: [
